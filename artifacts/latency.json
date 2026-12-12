@@ -1,0 +1,10 @@
+{
+  "samples_seconds": [
+    17.923,
+    17.929,
+    18.136
+  ],
+  "mean_seconds": 17.996,
+  "max_seconds": 18.136,
+  "scope": "paced synthetic replay through FastAPI, SQLite, automatic worker"
+}

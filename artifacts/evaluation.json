@@ -1,0 +1,137 @@
+{
+  "version": "iforest-v3",
+  "seed": 42,
+  "window_seconds": 10,
+  "chronological_split": {
+    "train": 220,
+    "validation": 80,
+    "test": 90
+  },
+  "metrics": {
+    "network": {
+      "precision": 0.9375,
+      "recall": 1.0,
+      "f1": 0.967741935483871,
+      "pr_auc": 1.0,
+      "false_positive_rate": 0.03333333333333333,
+      "tn": 58,
+      "fp": 2,
+      "fn": 0,
+      "tp": 30
+    },
+    "physical": {
+      "precision": 0.9375,
+      "recall": 1.0,
+      "f1": 0.967741935483871,
+      "pr_auc": 1.0,
+      "false_positive_rate": 0.03333333333333333,
+      "tn": 58,
+      "fp": 2,
+      "fn": 0,
+      "tp": 30
+    },
+    "either": {
+      "precision": 0.9375,
+      "recall": 1.0,
+      "f1": 0.967741935483871,
+      "pr_auc": 1.0,
+      "false_positive_rate": 0.06666666666666667,
+      "tn": 42,
+      "fp": 3,
+      "fn": 0,
+      "tp": 45
+    },
+    "hybrid": {
+      "precision": 0.9375,
+      "recall": 1.0,
+      "f1": 0.967741935483871,
+      "pr_auc": 1.0,
+      "false_positive_rate": 0.013333333333333334,
+      "tn": 74,
+      "fp": 1,
+      "fn": 0,
+      "tp": 15
+    }
+  },
+  "ablation_any_anomaly": {
+    "network": {
+      "precision": 0.9375,
+      "recall": 0.6666666666666666,
+      "f1": 0.7792207792207793,
+      "pr_auc": 0.8917748917748918,
+      "false_positive_rate": 0.044444444444444446,
+      "tn": 43,
+      "fp": 2,
+      "fn": 15,
+      "tp": 30
+    },
+    "physical": {
+      "precision": 0.96875,
+      "recall": 0.6888888888888889,
+      "f1": 0.8051948051948052,
+      "pr_auc": 0.8752103207286637,
+      "false_positive_rate": 0.022222222222222223,
+      "tn": 44,
+      "fp": 1,
+      "fn": 14,
+      "tp": 31
+    },
+    "either": {
+      "precision": 0.9375,
+      "recall": 1.0,
+      "f1": 0.967741935483871,
+      "pr_auc": 1.0,
+      "false_positive_rate": 0.06666666666666667,
+      "tn": 42,
+      "fp": 3,
+      "fn": 0,
+      "tp": 45
+    },
+    "hybrid": {
+      "precision": 1.0,
+      "recall": 0.35555555555555557,
+      "f1": 0.5245901639344263,
+      "pr_auc": 1.0,
+      "false_positive_rate": 0.0,
+      "tn": 45,
+      "fp": 0,
+      "fn": 29,
+      "tp": 16
+    }
+  },
+  "alerts_by_scenario": {
+    "S0": {
+      "network": 2,
+      "physical": 1,
+      "either": 3,
+      "hybrid": 0,
+      "windows": 45
+    },
+    "S1": {
+      "network": 15,
+      "physical": 1,
+      "either": 15,
+      "hybrid": 1,
+      "windows": 15
+    },
+    "S2": {
+      "network": 0,
+      "physical": 15,
+      "either": 15,
+      "hybrid": 0,
+      "windows": 15
+    },
+    "S3": {
+      "network": 15,
+      "physical": 15,
+      "either": 15,
+      "hybrid": 15,
+      "windows": 15
+    }
+  },
+  "hybrid_evaluation": {
+    "scope": "same_window",
+    "threshold": 0.72
+  },
+  "window_close_latency_seconds": 10
+}

@@ -1,0 +1,7 @@
+table inet ics_lab {
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        ct state established,related accept
+        iifname "soc0" oifname "ics0" ip saddr 10.10.20.30 ip daddr 10.10.10.10 tcp dport 502 accept
+    }
+}

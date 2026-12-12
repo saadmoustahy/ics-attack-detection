@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Station d'eau · Supervision</title>
+<style>
+:root { color-scheme: dark; font: 16px system-ui; background: #101621; color: #e4eaf0; }
+body { max-width: 920px; margin: 12vh auto; padding: 0 24px; }
+h1 { font-size: clamp(2rem, 6vw, 3.3rem); margin: 0 0 12px; letter-spacing: -.04em; }
+p { color: #aebaca; } #status { color: #73e4c2; }
+.station { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; margin-top: 36px; }
+.panel { border: 1px solid #354459; border-radius: 18px; background: #182331; padding: 25px; }
+.tank { min-height: 230px; display: grid; place-items: center; position: relative; isolation: isolate; overflow: hidden; }
+.water { position: absolute; inset: auto 0 0; height: 0; z-index: -1; background: #236586; transition: height .35s ease; }
+strong { font-size: 2.35rem; font-variant-numeric: tabular-nums; }
+small { display: block; color: #b8c9d7; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 18px; }
+dt { color: #c0cad5; } dd { margin: 0; font-weight: 650; }
+@media (max-width: 560px) { .station { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>Station de traitement d’eau</h1><p id="status" aria-live="polite">Connexion à l’automate…</p></header>
+<main class="station">
+<section class="panel tank" aria-label="Réservoir">
+<div class="water" id="water"></div><div><small>Niveau du réservoir</small><strong id="level">—</strong></div>
+</section>
+<section class="panel" aria-label="Mesures et états">
+<dl><dt>Pression</dt><dd id="pressure">—</dd><dt>Débit</dt><dd id="flow">—</dd>
+<dt>Pompe</dt><dd id="pump">—</dd><dt>Vanne</dt><dd id="valve">—</dd><dt>Alarme</dt><dd id="alarm">—</dd></dl>
+</section>
+</main>
+<script>
+const show = (id, text) => { document.getElementById(id).textContent = text; };
+const format = new Intl.NumberFormat('fr', { maximumFractionDigits: 2 });
+async function refresh() {
+    try {
+        const response = await fetch('/hmi/measurement', { cache: 'no-store', signal: AbortSignal.timeout(2000) });
+        if (!response.ok) throw new Error('HTTP');
+        const data = await response.json();
+        if (!data.online) throw new Error('PLC');
+        show('status', 'Lecture Modbus active · ' + new Date(data.ts * 1000).toISOString().slice(11, 19) + ' UTC');
+        for (const [name, unit] of [['level', '%'], ['pressure', 'bar'], ['flow', 'L/s']]) {
+            show(name, format.format(data[name]) + ' ' + unit);
+        }
+        document.getElementById('water').style.height = data.level + '%';
+        show('pump', data.pump ? 'En marche' : 'Arrêtée');
+        show('valve', data.valve ? 'Ouverte' : 'Fermée');
+        show('alarm', data.alarm ? 'Active' : 'Inactive');
+    } catch {
+        show('status', 'Mesures indisponibles');
+        for (const name of ['level', 'pressure', 'flow', 'pump', 'valve', 'alarm']) show(name, '—');
+        document.getElementById('water').style.height = '0';
+    } finally {
+        setTimeout(refresh, 1000);
+    }
+}
+refresh();
+</script>
+</body>
+</html>

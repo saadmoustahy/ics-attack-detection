@@ -1,0 +1,15 @@
+.venv/
+.codex-pdf-runtime/
+__pycache__/
+/artifacts/*
+!/artifacts/*.png
+!/artifacts/dataset.jsonl
+!/artifacts/evaluation.json
+!/artifacts/advanced-evaluation.json
+!/artifacts/latency.json
+!/artifacts/verification.json
+runtime/
+hmi/flows.json
+/Rapport_Detection_ICS.pdf
+.env
+.env.*

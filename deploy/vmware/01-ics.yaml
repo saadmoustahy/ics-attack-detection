@@ -1,0 +1,11 @@
+network:
+  version: 2
+  ethernets:
+    ics0:
+      match:
+        macaddress: '00:50:56:31:10:10'
+      set-name: ics0
+      addresses: [10.10.10.10/24]
+      routes:
+        - to: 10.10.20.0/24
+          via: 10.10.10.1

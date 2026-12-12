@@ -1,0 +1,114 @@
+name: ics-detection-lab
+
+services:
+  plant:
+    image: ics-detection-python
+    pull_policy: never
+    cap_add: [NET_ADMIN]
+    command: [sh, -ec, 'ip route del default; ip route replace 10.10.20.0/24 via 10.10.10.1; exec python -m ics.plant --bind 10.10.10.10 --port 502']
+    networks:
+      ics:
+        ipv4_address: 10.10.10.10
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/zeek.Dockerfile
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: '1'
+    networks:
+      ics:
+        ipv4_address: 10.10.10.1
+      soc:
+        ipv4_address: 10.10.20.1
+    volumes:
+      - zeek-logs:/logs
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ics
+      POSTGRES_PASSWORD: ics-lab-local
+      POSTGRES_DB: ics
+    networks: [data]
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, ics, -d, ics]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    image: ics-detection-python
+    build:
+      context: .
+      dockerfile: deploy/python.Dockerfile
+    environment:
+      ICS_DATABASE_URL: postgresql+psycopg://ics:ics-lab-local@postgres/ics
+      ICS_EXPERIMENT_DIR: /lab/experiments
+    command: [python, -m, uvicorn, ics.api:app, --host, 0.0.0.0, --port, '8080']
+    ports: ['127.0.0.1:8080:8080']
+    networks: [soc, data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - models:/lab/artifacts
+      - ./artifacts:/lab/experiments:ro
+  collector:
+    image: ics-detection-python
+    pull_policy: never
+    command: [python, -m, ics.zeek, --directory, /logs, --api, 'http://api:8080']
+    networks: [soc]
+    depends_on: [api, gateway]
+    volumes:
+      - zeek-logs:/logs:ro
+      - collector-state:/lab/runtime
+  dashboard:
+    image: ics-detection-python
+    pull_policy: never
+    environment:
+      ICS_API: http://api:8080
+    command: [python, -m, streamlit, run, dashboard.py, --server.address, 0.0.0.0, --server.headless, 'true']
+    ports: ['127.0.0.1:8501:8501']
+    networks: [soc]
+    depends_on: [api]
+  hmi:
+    build:
+      context: .
+      dockerfile: deploy/nodered.Dockerfile
+    cap_add: [NET_ADMIN]
+    environment:
+      ICS_PLC_HOST: 10.10.10.10
+      ICS_PLC_PORT: '502'
+      ICS_API: http://api:8080
+      TZ: UTC
+    ports: ['127.0.0.1:1880:1880']
+    networks:
+      soc:
+        ipv4_address: 10.10.20.30
+    depends_on: [gateway, plant, api]
+    healthcheck:
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:1880/hmi/measurement").then(r => r.json()).then(data => { if (!data.online) process.exitCode = 1; }).catch(() => { process.exitCode = 1; })']
+      interval: 5s
+      timeout: 3s
+      retries: 8
+
+networks:
+  ics:
+    ipam:
+      config:
+        - subnet: 10.10.10.0/24
+          gateway: 10.10.10.254
+  soc:
+    ipam:
+      config:
+        - subnet: 10.10.20.0/24
+          gateway: 10.10.20.254
+  data:
+    internal: true
+
+volumes:
+  zeek-logs:
+  database:
+  models:
+  collector-state:
