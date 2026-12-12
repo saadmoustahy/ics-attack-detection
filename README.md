@@ -73,4 +73,4 @@ Chaque branche utilise Isolation Forest avec un seuil calibré sur des fenêtres
 
 Les évaluations et modèles sont enregistrés dans `artifacts/`. Les modèles XGBoost et LSTM sont des expériences comparatives exécutées sur le PC. Le service en ligne utilise les modèles Isolation Forest. La démo S0 à S3 utilise des événements annotés synthétiques, avec les sources `fixture` pour le réseau et `simulation` pour le procédé. Le flux de fonctionnement courant s’identifie par les sources `zeek` et `hmi`.
 
-[Rapport PFE en PDF](output/pdf/Rapport_PFE_Detection_ICS.pdf) · [Rapport de réalisation et résultats](docs/resultats.md)
+[Rapport du projet en PDF](output/pdf/Rapport_du_projet_Detection_ICS.pdf) · [Rapport de réalisation et résultats](docs/resultats.md)
