@@ -249,15 +249,23 @@ def list_observations(branch: Literal["network", "physical"], source: str | None
 
 
 @app.get(PREFIX + "/detections")
-def list_detections(limit: int = Query(200, ge=1, le=2000)):
-    with Session(engine) as session:
-        return [row.payload for row in session.scalars(select(Detection).order_by(Detection.ts.desc()).limit(limit))]
+def list_detections(limit: int = Query(200, ge=1, le=2000), start: int | None = None, end: int | None = None):
+    return list_history(Detection, limit, start, end)
 
 
 @app.get(PREFIX + "/incidents")
-def list_incidents(limit: int = Query(200, ge=1, le=2000)):
+def list_incidents(limit: int = Query(200, ge=1, le=2000), start: int | None = None, end: int | None = None):
+    return list_history(Incident, limit, start, end)
+
+
+def list_history(model, limit, start, end):
+    query = select(model)
+    if start is not None:
+        query = query.where(model.ts >= start)
+    if end is not None:
+        query = query.where(model.ts < end)
     with Session(engine) as session:
-        return [row.payload for row in session.scalars(select(Incident).order_by(Incident.ts.desc()).limit(limit))]
+        return [row.payload for row in session.scalars(query.order_by(model.ts.desc()).limit(limit))]
 
 
 @app.get(PREFIX + "/incidents/{incident_id}")
@@ -275,8 +283,9 @@ def incident_detail(incident_id: str):
 
 @app.get(PREFIX + "/incidents/{incident_id}/report.pdf", response_class=Response,
          responses={200: {"content": {"application/pdf": {}}, "description": "Rapport d’investigation PDF"}})
-def incident_report(incident_id: str):
+def incident_report(incident_id: str, disposition: Literal["attachment", "inline"] = "attachment"):
     detail = incident_detail(incident_id)
     filename = f'investigation-{detail["id"].replace(":", "-")}.pdf'
     return Response(investigation_pdf(detail), media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+                    headers={"Content-Disposition": f'{disposition}; filename="{filename}"',
+                             "Cache-Control": "no-store"})

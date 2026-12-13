@@ -34,7 +34,7 @@ docker compose down
 ## Capturer et exporter les preuves
 
 - Avec le laboratoire et l’IHM en fonctionnement, exécuter `powershell -NoProfile -File .\deploy\export-pcap.ps1` depuis le dossier du projet. Le script crée un fichier `artifacts/modbus-lab-*.pcap`, lisible avec Wireshark. La capture passive dure jusqu’à 12 secondes et porte au plus sur 250 paquets des échanges Modbus entre Node-RED et la station virtuelle. Elle fonctionne sans VM supplémentaire.
-- Dans Streamlit, ouvrir **Incidents**, sélectionner un dossier et cliquer sur **Télécharger le rapport d’investigation (PDF)**. Le document contient la gravité, les scores, les facteurs explicatifs et les observations sources horodatées. FastAPI fournit la même exportation via `GET /api/v1/incidents/{incident_id}/report.pdf`. [Exemple du scénario S3](artifacts/investigation-s3.pdf)
+- Dans Streamlit, ouvrir **Incidents**, sélectionner un dossier et cliquer sur **Ouvrir le rapport d’investigation (PDF)** pour l’afficher dans le navigateur ou sur **Télécharger le rapport d’investigation (PDF)** pour l’enregistrer. Le document contient la gravité, les scores, les facteurs explicatifs et les observations sources horodatées. La route FastAPI `GET /api/v1/incidents/{incident_id}/report.pdf` télécharge le PDF par défaut. Le paramètre `disposition=inline` l’affiche dans le navigateur. `ICS_BROWSER_API` permet de définir l’adresse de l’API accessible au navigateur si le port hôte change. [Exemple du scénario S3](artifacts/investigation-s3.pdf)
 
 ## Architecture exécutée
 

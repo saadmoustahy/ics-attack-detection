@@ -40,14 +40,19 @@ def verify(api, hmi, soc, export):
     for row, (net, phy, hybrid) in zip(scenarios, expected, strict=True):
         assert row["alerts"] == {"network": net, "physical": phy} and row["hybrid"] == hybrid, row
     timestamp = scenarios[-1]["start_utc_epoch"]
-    incident = next(row for row in get(f"{api_base}/incidents?limit=2000") if row["ts"] == timestamp)
+    incident = next(iter(get(f"{api_base}/incidents?start={timestamp}&end={timestamp + 1}")))
     detail = get(f"{api_base}/incidents/{incident['id']}")
     assert {row["branch"] for row in detail["timeline"]} == {"physical", "network"}
     assert all(row["explanations"] for row in detail["detections"])
-    pdf = requests.get(f"{api_base}/incidents/{incident['id']}/report.pdf", timeout=10)
+    report_url = f"{api_base}/incidents/{incident['id']}/report.pdf"
+    pdf = requests.get(report_url, timeout=10)
     pdf.raise_for_status()
     assert pdf.headers["Content-Type"] == "application/pdf" and pdf.content.startswith(b"%PDF-")
     assert pdf.headers["Content-Disposition"].startswith("attachment;")
+    preview = requests.get(report_url, params={"disposition": "inline"}, timeout=10)
+    preview.raise_for_status()
+    assert preview.headers["Content-Disposition"].startswith("inline;")
+    assert preview.headers["Content-Type"] == "application/pdf" and preview.content.startswith(b"%PDF-")
     (export / "investigation-s3.pdf").write_bytes(pdf.content)
     assert get(f"{api}/health")["status"] == "ok"
     response = requests.get(f"{soc}/_stcore/health", timeout=5)

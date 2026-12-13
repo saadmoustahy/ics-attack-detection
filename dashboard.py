@@ -1,10 +1,12 @@
 import os
+from urllib.parse import quote
 
 import pandas as pd
 import requests
 import streamlit as st
 
 API = os.getenv("ICS_API", "http://127.0.0.1:8080") + "/api/v1"
+BROWSER_API = os.getenv("ICS_BROWSER_API", "http://127.0.0.1:8080").rstrip("/") + "/api/v1"
 st.set_page_config(page_title="ICS · Supervision SOC", page_icon="◉", layout="wide")
 
 
@@ -87,14 +89,10 @@ elif page == "Incidents":
     if incidents:
         selected = st.selectbox("Ouvrir une investigation", [row["id"] for row in incidents])
         detail = fetch(f"/incidents/{selected}")
-        try:
-            report = requests.get(f"{API}/incidents/{selected}/report.pdf", timeout=10)
-            report.raise_for_status()
-        except requests.RequestException:
-            st.warning("L’export PDF de cette investigation est indisponible.")
-        else:
-            st.download_button("Télécharger le rapport d’investigation (PDF)", report.content,
-                               f"investigation-{selected.replace(':', '-')}.pdf", "application/pdf")
+        report_url = f"{BROWSER_API}/incidents/{quote(selected, safe='')}/report.pdf"
+        preview, download = st.columns(2)
+        preview.link_button("Ouvrir le rapport d’investigation (PDF)", f"{report_url}?disposition=inline")
+        download.link_button("Télécharger le rapport d’investigation (PDF)", report_url)
         st.info(detail["explanation"])
         st.caption(f"Qualification MITRE ATT&CK ICS · {detail['hypothesis']}")
         for column, detection in zip(st.columns(2), detail["detections"]):

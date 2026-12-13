@@ -22,9 +22,10 @@ def run(api, export):
             response.raise_for_status()
         response = http.post(f"{api}/api/v1/process", json={"start": start, "end": end}, timeout=30)
         response.raise_for_status()
-        detections = http.get(f"{api}/api/v1/detections?limit=2000", timeout=15)
+        interval = {"start": start, "end": end}
+        detections = http.get(f"{api}/api/v1/detections", params=interval, timeout=15)
         detections.raise_for_status()
-        incidents = http.get(f"{api}/api/v1/incidents?limit=2000", timeout=15)
+        incidents = http.get(f"{api}/api/v1/incidents", params=interval, timeout=15)
         incidents.raise_for_status()
     verification = []
     for index in (0, 3, 7, 11):
