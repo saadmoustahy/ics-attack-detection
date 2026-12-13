@@ -50,7 +50,8 @@ def fit(rows, validation):
 def metrics(truth, predicted, scores):
     tn, fp, fn, tp = confusion_matrix(truth, predicted, labels=[False, True]).ravel()
     precision, recall, _ = precision_recall_curve(truth, scores)
-    return {"precision": precision_score(truth, predicted, zero_division=0),
+    return {"accuracy": (tn + tp) / max(1, tn + fp + fn + tp),
+            "precision": precision_score(truth, predicted, zero_division=0),
             "recall": recall_score(truth, predicted, zero_division=0),
             "f1": f1_score(truth, predicted, zero_division=0),
             "pr_auc": auc(recall, precision), "false_positive_rate": fp / max(1, fp + tn),

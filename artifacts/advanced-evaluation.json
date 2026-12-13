@@ -1,7 +1,35 @@
 {
   "source": "synthetic",
+  "random_forest": {
+    "metrics": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "pr_auc": 1.0,
+      "false_positive_rate": 0.0,
+      "tn": 60,
+      "fp": 0,
+      "fn": 0,
+      "tp": 30
+    },
+    "split": [
+      180,
+      60,
+      90
+    ],
+    "threshold": 0.5,
+    "feature_importances": {
+      "requests": 0.49,
+      "clients": 0.51,
+      "functions": 0.0,
+      "other_ratio": 0.0,
+      "exceptions": 0.0
+    }
+  },
   "xgboost": {
     "metrics": {
+      "accuracy": 1.0,
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
@@ -28,6 +56,7 @@
   },
   "lstm_autoencoder": {
     "metrics": {
+      "accuracy": 0.9777777777777777,
       "precision": 0.9375,
       "recall": 1.0,
       "f1": 0.967741935483871,

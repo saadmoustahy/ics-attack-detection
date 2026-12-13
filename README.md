@@ -31,6 +31,11 @@ python -m venv .venv
 docker compose down
 ```
 
+## Capturer et exporter les preuves
+
+- Avec le laboratoire et l’IHM en fonctionnement, exécuter `powershell -NoProfile -File .\deploy\export-pcap.ps1` depuis le dossier du projet. Le script crée un fichier `artifacts/modbus-lab-*.pcap`, lisible avec Wireshark. La capture passive dure jusqu’à 12 secondes et porte au plus sur 250 paquets des échanges Modbus entre Node-RED et la station virtuelle. Elle fonctionne sans VM supplémentaire.
+- Dans Streamlit, ouvrir **Incidents**, sélectionner un dossier et cliquer sur **Télécharger le rapport d’investigation (PDF)**. Le document contient la gravité, les scores, les facteurs explicatifs et les observations sources horodatées. FastAPI fournit la même exportation via `GET /api/v1/incidents/{incident_id}/report.pdf`. [Exemple du scénario S3](artifacts/investigation-s3.pdf)
+
 ## Architecture exécutée
 
 ```mermaid
@@ -71,6 +76,6 @@ Chaque branche utilise Isolation Forest avec un seuil calibré sur des fenêtres
 .\.venv\Scripts\python.exe -m ics.latency
 ```
 
-Les évaluations et modèles sont enregistrés dans `artifacts/`. Les modèles XGBoost et LSTM sont des expériences comparatives exécutées sur le PC. Le service en ligne utilise les modèles Isolation Forest. La démo S0 à S3 utilise des événements annotés synthétiques, avec les sources `fixture` pour le réseau et `simulation` pour le procédé. Le flux de fonctionnement courant s’identifie par les sources `zeek` et `hmi`.
+Les évaluations et modèles sont enregistrés dans `artifacts/`. Random Forest et XGBoost sont comparés sur les mêmes variables réseau et les mêmes fenêtres de test. L’autoencodeur LSTM est évalué sur le procédé. Le service en ligne utilise les modèles Isolation Forest. La démo S0 à S3 utilise des événements annotés synthétiques, avec les sources `fixture` pour le réseau et `simulation` pour le procédé. Le flux de fonctionnement courant s’identifie par les sources `zeek` et `hmi`. L’[étude comparative des datasets](docs/datasets.md) décrit la portée de ces résultats et le protocole de validation externe.
 
 [Rapport du projet en PDF](output/pdf/Rapport_du_projet_Detection_ICS.pdf) · [Rapport de réalisation et résultats](docs/resultats.md)

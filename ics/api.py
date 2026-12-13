@@ -11,11 +11,13 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, IPvAnyAddress
 from sqlalchemy import JSON, Column, Float, Index, String, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Session
 
 from ics.features import ASSET, FEATURES, HYBRID_THRESHOLD, WINDOW, hybrid_score
+from ics.investigation import investigation_pdf
 from ics.models import MODEL_DIR, VERSION, assess, load_models
 
 PREFIX = "/api/v1"
@@ -224,6 +226,10 @@ def assets():
 @app.get(PREFIX + "/evaluation")
 def evaluation():
     report = json.loads((MODEL_DIR / "evaluation.json").read_text(encoding="utf-8"))
+    for key in ("metrics", "ablation_any_anomaly"):
+        for row in report[key].values():
+            correct = row["tp"] + row["tn"]
+            row.setdefault("accuracy", correct / max(1, correct + row["fp"] + row["fn"]))
     experiments = Path(os.getenv("ICS_EXPERIMENT_DIR", str(MODEL_DIR)))
     for key, filename in (("advanced", "advanced-evaluation.json"), ("latency", "latency.json")):
         path = experiments / filename
@@ -265,3 +271,12 @@ def incident_detail(incident_id: str):
         events = session.scalars(select(Observation).where(Observation.id.in_(ids)).order_by(Observation.ts))
         return incident.payload | {"detections": detections,
                                    "timeline": [row.payload | {"id": row.id, "branch": row.branch} for row in events]}
+
+
+@app.get(PREFIX + "/incidents/{incident_id}/report.pdf", response_class=Response,
+         responses={200: {"content": {"application/pdf": {}}, "description": "Rapport d’investigation PDF"}})
+def incident_report(incident_id: str):
+    detail = incident_detail(incident_id)
+    filename = f'investigation-{detail["id"].replace(":", "-")}.pdf'
+    return Response(investigation_pdf(detail), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})

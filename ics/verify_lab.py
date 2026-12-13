@@ -44,12 +44,18 @@ def verify(api, hmi, soc, export):
     detail = get(f"{api_base}/incidents/{incident['id']}")
     assert {row["branch"] for row in detail["timeline"]} == {"physical", "network"}
     assert all(row["explanations"] for row in detail["detections"])
+    pdf = requests.get(f"{api_base}/incidents/{incident['id']}/report.pdf", timeout=10)
+    pdf.raise_for_status()
+    assert pdf.headers["Content-Type"] == "application/pdf" and pdf.content.startswith(b"%PDF-")
+    assert pdf.headers["Content-Disposition"].startswith("attachment;")
+    (export / "investigation-s3.pdf").write_bytes(pdf.content)
     assert get(f"{api}/health")["status"] == "ok"
     response = requests.get(f"{soc}/_stcore/health", timeout=5)
     response.raise_for_status()
     result = {"hmi_sample": measurement, "zeek_functions": sorted(functions),
               "zeek_example": recent_requests[0]["raw"], "scenarios": scenarios,
-              "incident": detail["id"], "evidence_count": len(detail["timeline"]), "soc_health": response.text}
+              "incident": detail["id"], "evidence_count": len(detail["timeline"]), "soc_health": response.text,
+              "investigation_pdf_bytes": len(pdf.content)}
     (export / "verification.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
 

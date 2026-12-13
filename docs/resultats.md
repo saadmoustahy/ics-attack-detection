@@ -42,10 +42,11 @@ Le dossier S3 contient 56 observations sources et les explications des deux mod�
 | Isolation Forest + écart à la référence · réseau | 93,8 % | 100 % | 0,968 | 1,000 | 2 / 60 |
 | Isolation Forest + écart à la référence · procédé | 93,8 % | 100 % | 0,968 | 1,000 | 2 / 60 |
 | Corrélation · S3 dans une même fenêtre | 93,8 % | 100 % | 0,968 | 1,000 | 1 / 75 |
+| Random Forest · réseau | 100 % | 100 % | 1,000 | 1,000 | 0 / 60 |
 | XGBoost · réseau | 100 % | 100 % | 1,000 | 1,000 | 0 / 60 |
 | Autoencodeur LSTM · procédé | 93,8 % | 100 % | 0,968 | 1,000 | 2 / 60 |
 
-Les répartitions chronologiques sont 220/80/90 pour Isolation Forest et LSTM, et 180/60/90 pour XGBoost. Tous les modèles sont comparés sur les mêmes 90 fenêtres de test. Le seuil de reconstruction LSTM est fixé au 99ᵉ centile de la période de validation normale. Sur l’exemple XGBoost le mieux classé, la contribution TreeSHAP dominante est le nombre de requêtes. Pour l’autoencodeur, le canal de pression domine l’erreur de reconstruction de l’exemple le mieux classé. [Évaluation des baselines](../artifacts/evaluation.json) · [Évaluation avancée](../artifacts/advanced-evaluation.json)
+Les répartitions chronologiques sont 220/80/90 pour Isolation Forest et LSTM, et 180/60/90 pour Random Forest et XGBoost. Tous les modèles sont comparés sur les mêmes 90 fenêtres de test. Random Forest et XGBoost identifient les 30 fenêtres positives du jeu réseau, avec 0 faux positif sur 60 fenêtres négatives. Les deux modèles supervisés restent à égalité dans cette expérience. Le seuil de reconstruction LSTM est fixé au 99ᵉ centile de la période de validation normale. Sur l’exemple XGBoost le mieux classé, la contribution TreeSHAP dominante est le nombre de requêtes. Pour l’autoencodeur, le canal de pression domine l’erreur de reconstruction de l’exemple le mieux classé. L’exactitude figure dans les résultats JSON. [Évaluation des baselines](../artifacts/evaluation.json) · [Évaluation avancée](../artifacts/advanced-evaluation.json)
 
 Lorsque la cible est la détection de n’importe quelle anomalie S1 à S3, la branche réseau détecte 30 épisodes sur 45 et la branche physique en détecte 31 sur 45. Signaler une alerte lorsque l’une des branches dépasse son seuil détecte les 45 épisodes, avec trois faux positifs sur 45 fenêtres S0. Réserver un dossier hybride aux anomalies concordantes répond à une cible différente, l’investigation des épisodes combinés.
 
@@ -53,14 +54,18 @@ Les fenêtres durent 10 secondes. Le service examine les fenêtres closes toutes
 
 ![Métriques des modèles de détection et comparaison hors ligne](../artifacts/modeles-ia.png)
 
-*Figure 6 — Évaluation synthétique de la baseline Isolation Forest et comparaison hors ligne avec XGBoost et l’autoencodeur LSTM.*
+*Figure 6 — Évaluation synthétique de la baseline Isolation Forest et comparaison hors ligne avec Random Forest, XGBoost et l’autoencodeur LSTM.*
 
 ![Résultats des scénarios et mesure de latence dans Streamlit](../artifacts/resultats-scenarios.png)
 
 *Figure 7 — Résultats par scénario, comparaison des branches de détection et délai moyen du rejeu cadencé.*
 
+## Capture et export des preuves
+
+Le script `deploy/export-pcap.ps1` exporte une capture passive bornée au trafic Modbus entre l’IHM et la station simulée. Le contrôle de la capture a vérifié les deux sens du flux et le port TCP 502. Le dossier S3 peut aussi être téléchargé en PDF depuis le SOC, avec ses scores, explications et 56 observations sources. [Contrôle de la capture](../artifacts/pcap-verification.json) · [Exemple de rapport S3](../artifacts/investigation-s3.pdf) · [Instructions d’export](../README.md#capturer-et-exporter-les-preuves)
+
 ## Périmètre validé et perspectives
 
 - Le laboratoire de détection a été déployé et testé sous Docker. VMware est une variante facultative, documentée par le plan réseau et les fichiers Netplan et nftables. [Dossier VMware](../deploy/vmware/README.md)
 - Le serveur Modbus et la logique de commande exécutés dans la démo sont en Python. Le programme IEC 61131-3 a été compilé avec STruC++ 1.0.0. Son raccordement à OpenPLC Runtime v4 constitue une extension du laboratoire. [Programme automate](../plc/water_control.st)
-- Les modèles avancés ont été évalués hors ligne. Le service FastAPI utilise la baseline Isolation Forest. Les métriques décrivent les scénarios synthétiques du projet. SWaT nécessite une demande d’accès auprès d’iTrust. [Catalogue iTrust](https://www.sutd.edu.sg/itrust/itrust-labs/datasets/)
+- Les modèles avancés ont été évalués hors ligne. Le service FastAPI utilise la baseline Isolation Forest. Les métriques décrivent les scénarios synthétiques du projet. L’étude compare les jeux externes et définit un protocole de validation. [Étude des datasets](datasets.md)

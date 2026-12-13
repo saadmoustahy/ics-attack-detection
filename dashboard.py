@@ -87,6 +87,14 @@ elif page == "Incidents":
     if incidents:
         selected = st.selectbox("Ouvrir une investigation", [row["id"] for row in incidents])
         detail = fetch(f"/incidents/{selected}")
+        try:
+            report = requests.get(f"{API}/incidents/{selected}/report.pdf", timeout=10)
+            report.raise_for_status()
+        except requests.RequestException:
+            st.warning("L’export PDF de cette investigation est indisponible.")
+        else:
+            st.download_button("Télécharger le rapport d’investigation (PDF)", report.content,
+                               f"investigation-{selected.replace(':', '-')}.pdf", "application/pdf")
         st.info(detail["explanation"])
         st.caption(f"Qualification MITRE ATT&CK ICS · {detail['hypothesis']}")
         for column, detection in zip(st.columns(2), detail["detections"]):

@@ -1,11 +1,13 @@
-"""Comparaison XGBoost et autoencodeur LSTM sur les fenêtres synthétiques."""
+"""Comparaison Random Forest, XGBoost et autoencodeur LSTM sur données synthétiques."""
 
 import json
 
+import joblib
 import numpy as np
 import torch
 import xgboost as xgb
 from torch import nn
+from sklearn.ensemble import RandomForestClassifier
 
 from ics.dataset import SCENARIOS, windows
 from ics.features import network_features
@@ -37,6 +39,16 @@ def network_experiment():
     names = list(features[0])
     vectors = np.array([list(row.values()) for row in features])
     labels = np.array([SCENARIOS[row["scenario"]][0] for row in rows])
+    truth = labels[240:]
+    forest = RandomForestClassifier(n_estimators=100, max_depth=4, random_state=42, n_jobs=1)
+    forest.fit(vectors[:180], labels[:180])
+    validation_scores = forest.predict_proba(vectors[180:240])[:, 1]
+    thresholds = sorted({0.5, *validation_scores})
+    threshold = max(thresholds, key=lambda candidate: (
+        metrics(labels[180:240], validation_scores >= candidate, validation_scores)["f1"], -abs(candidate - 0.5),
+    ))
+    rf_scores = forest.predict_proba(vectors[240:])[:, 1]
+    joblib.dump({"model": forest, "features": names, "threshold": threshold}, MODEL_DIR / "random_forest.joblib")
     training = xgb.DMatrix(vectors[:180], label=labels[:180], feature_names=names)
     validation = xgb.DMatrix(vectors[180:240], label=labels[180:240], feature_names=names)
     test = xgb.DMatrix(vectors[240:], feature_names=names)
@@ -48,8 +60,13 @@ def network_experiment():
     scores = model.predict(test)
     contributions = model.predict(test, pred_contribs=True)
     example = int(np.argmax(scores))
-    return {"metrics": metrics(labels[240:], scores >= 0.5, scores), "split": [180, 60, 90],
-            "threshold": 0.5, "example_tree_shap_log_odds": dict(zip(names, map(float, contributions[example][:-1])))}
+    return {
+        "random_forest": {"metrics": metrics(truth, rf_scores >= threshold, rf_scores), "split": [180, 60, 90],
+                          "threshold": float(threshold),
+                          "feature_importances": dict(zip(names, map(float, forest.feature_importances_)))},
+        "xgboost": {"metrics": metrics(truth, scores >= 0.5, scores), "split": [180, 60, 90],
+                    "threshold": 0.5, "example_tree_shap_log_odds": dict(zip(names, map(float, contributions[example][:-1])))},
+    }
 
 
 def physical_experiment():
@@ -88,7 +105,7 @@ def physical_experiment():
 
 if __name__ == "__main__":
     MODEL_DIR.mkdir(exist_ok=True, parents=True)
-    report = {"source": "synthetic", "xgboost": network_experiment(), "lstm_autoencoder": physical_experiment()}
+    report = {"source": "synthetic", **network_experiment(), "lstm_autoencoder": physical_experiment()}
     output = json.dumps(report, indent=2)
     (MODEL_DIR / "advanced-evaluation.json").write_text(output, encoding="utf-8")
     print(output)

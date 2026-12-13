@@ -1,0 +1,8 @@
+{
+  "packets": 132,
+  "client_to_station": 77,
+  "station_to_client": 55,
+  "bytes": 11563,
+  "transport": "Modbus TCP/502",
+  "source": "passive capture on the Docker ICS gateway"
+}
